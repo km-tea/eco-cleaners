@@ -62,3 +62,59 @@ npm run dev
 - 청소 중 깜짝 교과 퀴즈 출제 확률을 플레이어별 수거 성공 1회당 5%로 조정했다.
 - 기존 문제 은행에서 그림/사진/오디오 등 외부 미디어가 필요한 객관식 문항을 제외했다.
 - 국어·수학·사회·과학·영어 신규 객관식 문제를 각 50개씩 추가했다. 서버와 로컬 체험 모드에서 동일한 문제 은행을 사용한다.
+
+
+# Netlify 단독 배포 (Netlify Server + Neon)
+
+이 버전은 별도 Render 서버 없이 Netlify Server에서 Express + Socket.IO를 실행합니다.
+프론트엔드와 Socket.IO 백엔드는 같은 Netlify 도메인을 사용합니다.
+
+## 배포 전 준비
+1. Node.js 24 이상을 사용합니다.
+2. Neon 프로젝트를 만들고 `db/schema.sql` 전체를 Neon SQL Editor에서 실행합니다.
+3. Neon의 pooled connection string을 복사합니다. 비밀번호가 포함되므로 공개 저장소나 코드에 기록하지 않습니다.
+4. 이 프로젝트 전체를 GitHub 저장소의 최상위에 올립니다. `client`, `server`, `netlify`, `db`, `package.json`, `netlify.toml`이 저장소 최상위에 보여야 합니다.
+
+## Netlify 연결
+1. Netlify에서 Add new project → Import an existing project를 선택하고 GitHub 저장소를 연결합니다.
+2. Base directory는 비워 둡니다(저장소 루트).
+3. Build command: `npm run build`
+4. Publish directory: `client/dist`
+5. Node.js version: 24
+6. Netlify Server가 활성화된 사이트인지 확인합니다. 이 기능은 Early Access이며 계정 플랜과 크레딧 조건이 적용됩니다.
+
+## Netlify 환경 변수
+Site configuration → Environment variables에서 아래 값을 등록합니다.
+- `DATABASE_URL`: Neon 연결 문자열
+- `TEACHER_CODE`: 교사 방 생성 인증 코드
+- `TRASH_COUNT`: `20000`
+- `RECONNECT_GRACE_MS`: `900000` (15분)
+
+`PORT`, `CLIENT_ORIGIN`, `VITE_SERVER_URL`은 Netlify 배포에서는 설정하지 않아도 됩니다. 클라이언트는 배포된 사이트의 동일한 도메인으로 Socket.IO를 연결합니다.
+
+## 배포 및 확인
+배포 후 아래 주소를 확인합니다.
+- `https://내사이트.netlify.app/health` : `ok: true`, `database: true` 확인
+- `https://내사이트.netlify.app/api/rooms` : 게임 방 목록 확인
+
+`database: false`라면 `DATABASE_URL`이 누락되었거나 Neon 연결에 실패한 것입니다. Netlify Server 로그와 Neon 연결 문자열을 확인합니다.
+
+## 로컬 개발
+일반적인 로컬 개발은 Node 24 이상에서:
+```bash
+npm install
+npm run dev
+```
+프론트엔드는 Vite, 백엔드는 로컬 Express 서버로 실행됩니다.
+
+Netlify Server 실행 방식까지 로컬에서 시험하려면 Netlify CLI 27.17.0 이상을 설치한 뒤:
+```bash
+npm run dev:netlify
+```
+Netlify Server의 WebSocket 연결은 Netlify CLI와 배포 환경에서 확인해야 합니다.
+
+## 운영상 제한
+- Netlify Server는 현재 Early Access입니다. 무료/Personal 플랜은 동시 서버 인스턴스가 1개로 제한됩니다.
+- WebSocket 연결은 인스턴스 종료나 배포 시 끊길 수 있으므로 클라이언트 재연결을 활성화했습니다.
+- 진행 상황의 영구 보존에는 Neon `DATABASE_URL` 설정이 필요합니다.
+- 대규모 학급 동시 접속 전에 실제 교실 기기 4~10대로 연결, 재접속, 중간 저장을 먼저 시험하세요.

@@ -2,11 +2,21 @@
   "name": "eco-cleaners",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev": "concurrently -n server,client -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
-    "start": "npm run start -w server"
+    "start": "npm run start -w server",
+    "dev:netlify": "netlify dev"
   },
-  "devDependencies": {"concurrently":"^9.1.2"}
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "netlify-cli": "^27.17.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
 }

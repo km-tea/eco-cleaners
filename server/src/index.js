@@ -102,4 +102,7 @@ io.on('connection',socket=>{
  socket.on('room:leave',()=>{const r=rooms.get(socket.data.roomId),p=r?.players.get(socket.data.playerId);if(r&&p){p.connected=false;p.socketId=null;p.disconnectedAt=Date.now();socket.leave(r.id);emitState(r);persistRoom(r).catch(console.error);}socket.data.roomId=null;socket.data.playerId=null;});socket.on('disconnect',()=>{const r=rooms.get(socket.data.roomId),p=r?.players.get(socket.data.playerId);if(r&&p){p.connected=false;p.socketId=null;p.disconnectedAt=Date.now();emitState(r);persistRoom(r).catch(console.error);}});
 });
 setInterval(()=>{const now=Date.now();for(const r of rooms.values()){for(const [id,p] of r.players)if(!p.connected&&p.disconnectedAt&&now-p.disconnectedAt>Number(process.env.RECONNECT_GRACE_MS||900000))r.players.delete(id);}broadcastRooms();},30000);
-const port=Number(process.env.PORT)||3001;await loadRooms();server.listen(port,()=>console.log(`Eco Cleaners server listening on ${port}`));
+// Netlify Server hosts this Node HTTP server directly.
+await loadRooms();
+export { app, server, io };
+export default server;
